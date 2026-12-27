@@ -1,0 +1,26 @@
+# v1.6.0 gibi bir etiket gönderilince zip'i hazırlayıp sürüm olarak yayımlar.
+name: Sürüm
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  yayimla:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Etiket, manifest.json'daki sürümle aynı mı?
+        run: test "$GITHUB_REF_NAME" = "v$(node -p "require('./extension/manifest.json').version")"
+      - run: npm test
+      - run: npm run paketle
+      - name: Yayımla
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/udemy-turkce-altyazi.zip \
+            --title "Udemy Türkçe Altyazı ${GITHUB_REF_NAME#v}" \
+            --notes "**udemy-turkce-altyazi.zip** dosyasını indir ve [kurulum adımlarını](https://github.com/$GITHUB_REPOSITORY#kurulum) izle. Eklentiyi zaten kullanıyorsan [güncelleme adımlarına](https://github.com/$GITHUB_REPOSITORY/blob/main/docs/REHBER.md#güncelleme) bak."

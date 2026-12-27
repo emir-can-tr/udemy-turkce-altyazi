@@ -1,0 +1,32 @@
+main {
+  counter-reset: order;
+}
+
+form label {
+  flex-basis: 100%;
+}
+
+textarea {
+  resize: vertical;
+}
+
+#message:empty {
+  display: none;
+}
+
+.word {
+  counter-increment: order;
+}
+
+.word h2::before {
+  content: counter(order) ". ";
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+}
+
+.problem {
+  color: var(--problem);
+}

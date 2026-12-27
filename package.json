@@ -1,0 +1,13 @@
+{
+  "name": "udemy-turkce-altyazi",
+  "version": "1.6.0",
+  "private": true,
+  "license": "MIT",
+  "author": "EC (https://emircan.tr)",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "e2e": "node test/e2e/run.js",
+    "gorseller": "node tools/gorseller.js",
+    "paketle": "rm -rf dist && mkdir dist && cp -r extension dist/udemy-turkce-altyazi && cd dist && zip -qr udemy-turkce-altyazi.zip udemy-turkce-altyazi"
+  }
+}

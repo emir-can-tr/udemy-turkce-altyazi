@@ -1,0 +1,190 @@
+/* Türkçe altyazı gösterilirken Udemy'nin kendi altyazısı gizlenir. */
+html.uta-active [data-purpose="captions-cue-text"],
+html.uta-active [class*="captions-display"],
+html.uta-active .vjs-text-track-display,
+html.uta-active .shaka-text-container {
+  visibility: hidden !important;
+}
+
+html.uta-active video::cue {
+  color: transparent;
+  background: transparent;
+  text-shadow: none;
+}
+
+.uta-overlay {
+  position: absolute;
+  z-index: 10;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.uta-block {
+  max-width: 84%;
+  padding: 6px 16px;
+  border-radius: 6px;
+  color: #fff;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  line-height: 1.35;
+  text-align: center;
+  text-shadow: 0 1px 3px rgb(0 0 0 / 90%); /* saydam arka planda da okunur */
+  text-wrap: balance;
+}
+
+.uta-block[hidden],
+.uta-original:empty {
+  display: none;
+}
+
+.uta-line {
+  font-weight: 500;
+}
+
+.uta-original {
+  margin-bottom: 2px;
+  color: #d5d6de;
+}
+
+.uta-word {
+  border-radius: 3px;
+  cursor: help;
+  pointer-events: auto;
+}
+
+.uta-word-active {
+  background: #9dbaff;
+  box-shadow: 0 0 0 2px #9dbaff;
+  color: #10162a;
+  text-shadow: none;
+}
+
+.uta-card {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: min(340px, calc(100% - 16px));
+  padding: 16px;
+  border: 1px solid #303c5e;
+  border-radius: 14px;
+  background: #10162a;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 45%);
+  color: #eef2fb;
+  font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  text-align: left;
+  cursor: default;
+  pointer-events: auto;
+}
+
+.uta-card[hidden] {
+  display: none;
+}
+
+.uta-card-body {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.uta-card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.uta-card-word {
+  font-size: 19px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+.uta-card-pos,
+.uta-card-base,
+.uta-card-label,
+.uta-card-translation {
+  color: #a9b4d0;
+}
+
+.uta-card-pos {
+  font-size: 13px;
+}
+
+.uta-card-label {
+  margin-top: 12px;
+  font-size: 12.5px;
+}
+
+.uta-card-meaning {
+  color: #b7ccff;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.uta-card-base {
+  font-size: 15px;
+  font-weight: 400;
+}
+
+.uta-card .uta-card-button {
+  flex: none;
+  margin: 16px 0 0;
+  padding: 8px 12px;
+  border: 1px solid #9dbaff;
+  border-radius: 8px;
+  background: #9dbaff;
+  color: #10162a;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.uta-card .uta-card-saved {
+  background: transparent;
+  color: #b7ccff;
+}
+
+.uta-card-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.uta-card .uta-card-small {
+  flex: auto;
+  margin: 0;
+  padding: 6px 10px;
+  border: 1px solid #34416a;
+  border-radius: 8px;
+  background: transparent;
+  color: #eef2fb;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.uta-card .uta-card-input {
+  flex: 1;
+  box-sizing: border-box;
+  min-width: 0;
+  height: auto;
+  margin: 0;
+  padding: 6px 10px;
+  border: 1px solid #9dbaff;
+  border-radius: 8px;
+  background: #0a0f1f;
+  color: #eef2fb;
+  font: inherit;
+}
+
+.uta-card .uta-card-button:hover {
+  background: #b7ccff;
+}
+
+.uta-card .uta-card-small:hover,
+.uta-card .uta-card-saved:hover {
+  background: #1f2a48;
+}

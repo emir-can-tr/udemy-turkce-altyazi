@@ -1,0 +1,30 @@
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#ffffff, #0e1424);
+  --surface: light-dark(#f3f5f9, #182036);
+  --raised: light-dark(#ffffff, #33415f);
+  --text: light-dark(#101a33, #edf1fa);
+  --muted: light-dark(#5a6680, #9ba7c0);
+  --line: light-dark(#e1e6ee, #28324d);
+  --accent: light-dark(#1b3b8f, #9dbaff);
+  --on-accent: light-dark(#ffffff, #0e1424);
+  --good: light-dark(#1a7f4b, #63d297);
+  --problem: light-dark(#b3261e, #ff9d94);
+  --sign: #94a3b8;
+}
+
+/* "Made by" ve logo: bütün sayfalarda aynı. */
+.sign {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55em;
+  color: var(--sign);
+  text-decoration: none;
+}
+
+.sign img {
+  width: 2em;
+  height: 2em;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px light-dark(transparent, rgb(255 255 255 / 22%)); /* koyu zeminde daire seçilsin */
+}

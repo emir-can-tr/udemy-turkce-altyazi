@@ -1,0 +1,40 @@
+{
+  "manifest_version": 3,
+  "name": "Udemy Türkçe Altyazı",
+  "version": "1.6.0",
+  "description": "Türkçe altyazısı olmayan Udemy derslerinin İngilizce altyazısını Türkçeye çevirir; yalnızca Türkçe ya da çift altyazı gösterir.",
+  "homepage_url": "https://emircan.tr",
+  "minimum_chrome_version": "123",
+  "permissions": ["storage", "unlimitedStorage"],
+  "host_permissions": [
+    "https://*.udemy.com/*",
+    "https://*.udemycdn.com/*",
+    "https://translate.googleapis.com/*",
+    "https://generativelanguage.googleapis.com/*"
+  ],
+  "background": { "service_worker": "src/background.js" },
+  "content_scripts": [
+    {
+      "matches": ["https://*.udemy.com/*"],
+      "js": [
+        "src/vtt.js",
+        "src/sentences.js",
+        "src/udemy.js",
+        "src/translate.js",
+        "src/cache.js",
+        "src/words.js",
+        "src/terms.js",
+        "src/hover.js",
+        "src/overlay.js",
+        "src/content.js"
+      ],
+      "css": ["src/overlay.css"],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_title": "Udemy Türkçe Altyazı",
+    "default_popup": "popup/popup.html"
+  },
+  "icons": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png" }
+}

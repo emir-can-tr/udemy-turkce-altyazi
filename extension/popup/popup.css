@@ -1,0 +1,308 @@
+body {
+  width: 348px;
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+}
+
+header {
+  padding: 16px 16px 0;
+}
+
+.power {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+}
+
+.title {
+  flex: 1;
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+#enabled {
+  appearance: none;
+  position: relative;
+  width: 40px;
+  height: 24px;
+  margin: 0;
+  border-radius: 12px;
+  background: var(--muted);
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+#enabled::before {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--bg);
+  transition: transform 0.15s;
+}
+
+#enabled:checked {
+  background: var(--accent);
+}
+
+#enabled:checked::before {
+  transform: translateX(16px);
+}
+
+/* Çevirinin durumu; noktanın rengi duruma göre değişir. */
+.status {
+  position: relative;
+  margin-top: 14px;
+  padding: 10px 12px 10px 30px;
+  border-radius: 10px;
+  background: var(--surface);
+  font-size: 13px;
+}
+
+.status::before {
+  content: "";
+  position: absolute;
+  top: 16px;
+  left: 13px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+
+.status[data-tone="good"]::before {
+  background: var(--good);
+}
+
+.status[data-tone="busy"]::before {
+  background: var(--accent);
+}
+
+.status[data-tone="problem"]::before {
+  background: var(--problem);
+}
+
+.status p {
+  margin: 0;
+}
+
+progress {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 4px;
+  margin: 8px 0 2px;
+  border: 0;
+  border-radius: 2px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+progress::-webkit-progress-bar {
+  background: transparent;
+}
+
+progress::-webkit-progress-value {
+  border-radius: 2px;
+  background: var(--accent);
+}
+
+progress[hidden] {
+  display: none;
+}
+
+#retry {
+  margin-top: 8px;
+  padding: 5px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+main {
+  padding: 4px 16px 12px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.row > :first-child {
+  font-weight: 550;
+}
+
+/* Yan yana seçenekler: seçili olan öne çıkar. */
+.choice,
+.number {
+  display: flex;
+  box-sizing: border-box;
+  height: 34px;
+  padding: 3px;
+  border-radius: 9px;
+  background: var(--surface);
+}
+
+.choice {
+  width: 222px;
+}
+
+.choice label {
+  position: relative;
+  flex: 1;
+  cursor: pointer;
+}
+
+.choice input {
+  position: absolute;
+  opacity: 0;
+}
+
+.choice span {
+  display: block;
+  padding: 0 8px;
+  border-radius: 7px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 28px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.choice label:hover span {
+  color: var(--text);
+}
+
+.choice input:checked + span {
+  background: var(--raised);
+  box-shadow: 0 1px 3px rgb(16 26 51 / 18%);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.hint {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.hint a {
+  color: var(--accent);
+}
+
+.unit {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.number button {
+  width: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.number button:hover {
+  background: var(--raised);
+  color: var(--accent);
+}
+
+.number input {
+  appearance: textfield;
+  box-sizing: border-box;
+  width: 42px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.number input::-webkit-inner-spin-button {
+  display: none;
+}
+
+nav {
+  padding: 4px 8px;
+  border-top: 1px solid var(--line);
+}
+
+nav a {
+  display: flex;
+  align-items: center;
+  padding: 6px 8px;
+  border-radius: 8px;
+  color: var(--text);
+  font-weight: 550;
+  text-decoration: none;
+}
+
+nav a:hover {
+  background: var(--surface);
+}
+
+nav a span {
+  margin-left: auto;
+  color: var(--muted);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+nav a::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  margin: 0 4px 0 10px;
+  border: solid var(--muted);
+  border-width: 1.5px 1.5px 0 0;
+  transform: rotate(45deg);
+}
+
+footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 16px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+}
+
+footer a:not(.sign) {
+  color: var(--muted);
+  text-decoration: none;
+}
+
+footer a:not(.sign):hover {
+  color: var(--text);
+  text-decoration: underline;
+}
+
+:focus-visible,
+.choice input:focus-visible + span {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
