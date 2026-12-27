@@ -1,4 +1,4 @@
-# v1.6.0 gibi bir etiket gönderilince zip'i hazırlayıp sürüm olarak yayımlar.
+# v1.7.0 gibi bir etiket gönderilince zip'i hazırlayıp sürüm olarak yayımlar.
 name: Sürüm
 on:
   push:
@@ -21,6 +21,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          {
+            # CHANGELOG.md içinde bu sürümün başlığı altındaki satırlar
+            awk -v surum="## ${GITHUB_REF_NAME#v}" '/^## /{yaz = ($0 == surum); next} yaz' CHANGELOG.md
+            echo
+            echo "**Kurulum:** Aşağıdaki udemy-turkce-altyazi.zip dosyasını indir ve [adımları](https://github.com/$GITHUB_REPOSITORY#kurulum) izle. Zaten kullanıyorsan [güncelleme](https://github.com/$GITHUB_REPOSITORY/blob/main/docs/REHBER.md#güncelleme) bölümüne bak."
+          } > notlar.md
           gh release create "$GITHUB_REF_NAME" dist/udemy-turkce-altyazi.zip \
-            --title "Udemy Türkçe Altyazı ${GITHUB_REF_NAME#v}" \
-            --notes "**udemy-turkce-altyazi.zip** dosyasını indir ve [kurulum adımlarını](https://github.com/$GITHUB_REPOSITORY#kurulum) izle. Eklentiyi zaten kullanıyorsan [güncelleme adımlarına](https://github.com/$GITHUB_REPOSITORY/blob/main/docs/REHBER.md#güncelleme) bak."
+            --title "Udemy Türkçe Altyazı ${GITHUB_REF_NAME#v}" --notes-file notlar.md

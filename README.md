@@ -6,9 +6,13 @@ Türkçe altyazısı olmayan Udemy derslerinde İngilizce altyazıyı Türkçeye
 
 [Kurulum](#kurulum) · [Ayrıntılı rehber](docs/REHBER.md) · [Sorun bildir](../../issues)
 
-![Kelimenin üstüne gelince video durur, anlam kartı açılır; imleç çekilince video sürer](docs/gorseller/demo.gif)
+<p align="center"><a href="docs/tanitim.mp4"><img src="docs/gorseller/video.webp" width="640" alt="Tanıtım videosunu izle (43 saniye)" /></a></p>
 
 ## Neler yapar?
+
+İngilizce bir kelimenin üstüne gelince video durur ve anlamı çıkar. İmleci çekince video sürer.
+
+![Kelimenin üstüne gelince video durur, anlam kartı açılır; imleç çekilince video sürer](docs/gorseller/demo.gif)
 
 | Yalnızca Türkçe | Türkçe + İngilizce |
 | --- | --- |
@@ -19,12 +23,13 @@ Türkçe altyazısı olmayan Udemy derslerinde İngilizce altyazıyı Türkçeye
   <img align="right" width="300" src="docs/gorseller/menu.webp" alt="Eklentinin menüsü: görünüm, altyazı hızı, çeviren, yazı boyutu ve arka plan opaklığı" />
 </picture>
 
-- **Kelimenin anlamı:** İngilizce kelimenin üstüne gelince video durur; o cümledeki anlamı ve örnek kullanımı çıkar.
+- **Kelimenin anlamı:** Kartta kelimenin o cümledeki anlamı, bir örnek kullanım ve diğer anlamları yazar.
 - **Kelime listesi:** Öğrenmek istediğin kelimeyi, geçtiği cümleyle birlikte saklarsın.
 - **Okunabilir hız:** Çok hızlı geçen kısa satırları birleştirip ekranda daha uzun tutar.
 - **Terimler:** "Şu kelime İngilizce kalsın" ya da "hep şöyle çevrilsin" diyebilirsin. Yazılım derslerinde props, hook, commit gibi terimler kendiliğinden İngilizce kalır.
 - **İki çeviri seçeneği:** Google Çeviri anahtarsız çalışır. Kendi Gemini anahtarını eklersen çeviri dersin tamamına bakılarak yapılır.
 - **Görünüm ayarları:** Yazı boyutunu ve arka plan opaklığını sayı girerek ayarlarsın.
+- **Otomatik güncelleme:** Bir kez izin verirsen yeni sürümler kendiliğinden kurulur. Kelimelerin, terimlerin ve anahtarların yerinde kalır.
 
 <br clear="right" />
 
@@ -34,14 +39,14 @@ Chrome 123 veya daha yenisi gerekir.
 
 1. **[Zip dosyasını indir](../../releases/latest/download/udemy-turkce-altyazi.zip)** ve kalıcı bir klasöre çıkar. Bu klasörü sonradan silersen eklenti çalışmaz.
 2. Chrome'un adres çubuğuna `chrome://extensions` yaz ve Enter'a bas.
-3. Sağ üstten **Geliştirici modu**nu aç **(1)**, sonra **Paketlenmemiş öğe yükle**'ye bas **(2)**.
+3. Sağ üstten **Geliştirici modu**nu aç **(1)**, sonra **Paketlenmemiş öğe yükle**'ye bas **(2)**. Bu mod açık kalsın; kapatırsan Chrome eklentiyi durdurur.
 4. Çıkardığın `udemy-turkce-altyazi` klasörünü seç. İçinde `manifest.json` olan klasör olmalı.
 
 ![Chrome'un Uzantılar sayfasında Geliştirici modu ve Paketlenmemiş öğe yükle düğmeleri](docs/gorseller/kurulum.webp)
 
 Kurulum bitince kısa bir rehber açılır. Udemy'de bir ders aç; ders zaten açıksa sayfayı yenile. Çeviri kendiliğinden başlar.
 
-Güncelleme, Gemini anahtarı ekleme ve sorun giderme için [rehbere](docs/REHBER.md) bak.
+Yeni sürümlerin kendiliğinden kurulması için [otomatik güncellemeyi aç](docs/REHBER.md#güncelleme). Gemini anahtarı ekleme ve sorun giderme de [rehberde](docs/REHBER.md).
 
 ## Bilmen gerekenler
 
@@ -55,6 +60,7 @@ Güncelleme, Gemini anahtarı ekleme ve sorun giderme için [rehbere](docs/REHBE
 - Altyazı metni ve üstüne geldiğin kelimeler Google Çeviri'ye gönderilir.
 - Gemini'yi seçersen altyazı metni, kursun adresteki adı ve terimlerin Gemini'ye de gider. Ücretsiz kullanımda Google bu metni ürünlerini geliştirmek için kullanabilir.
 - Udemy hesabına ait bilgi hiçbir yere gönderilmez. Eklentinin sunucusu yoktur, kullanımını izlemez.
+- Yeni sürüm çıktı mı diye üç saatte bir GitHub'a sorulur. Otomatik güncellemeyi açarsan eklenti yalnızca seçtiğin kendi klasörüne yazar ve dosyaları bu deponun yayımladığı sürümden alır.
 - Ayarların, kelime listen ve API anahtarların yalnızca kendi Chrome profilinde durur. Anahtarlar şifrelenmeden saklanır ve yalnızca Google'a gönderilir.
 
 ## Geliştirme
@@ -68,7 +74,9 @@ Eklenti düz JavaScript'tir; derleme adımı ve bağımlılığı yoktur. Kaynak
 | `npm run gorseller` | Bu sayfadaki görselleri yeniden üretir |
 | `npm run paketle` | `dist/udemy-turkce-altyazi.zip` dosyasını hazırlar |
 
-`v1.6.0` gibi, `manifest.json`'daki sürümle aynı bir etiket gönderilince GitHub testleri çalıştırır ve zip'i yayımlar.
+Yeni sürüm yayımlamak için `manifest.json` ve `package.json` içindeki sürümü yükselt, [CHANGELOG.md](CHANGELOG.md) dosyasına bir başlık ekle ve `v1.7.0` gibi aynı numaralı etiketi gönder. GitHub testleri çalıştırır ve zip'i yayımlar. Otomatik güncellemeyi açmış kullanıcılara sürüm birkaç saat içinde ulaşır.
+
+Katkı vermek istersen [CONTRIBUTING.md](CONTRIBUTING.md) dosyasına bak.
 
 Görseller, örnek bir ders sayfasında çekildi.
 

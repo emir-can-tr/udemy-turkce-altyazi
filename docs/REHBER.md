@@ -7,7 +7,7 @@
 1. [Zip dosyasını indir](../../../releases/latest/download/udemy-turkce-altyazi.zip).
 2. Kalıcı bir klasöre çıkar; örneğin Belgeler'e. Chrome eklentiyi her açılışta bu klasörden okur, bu yüzden klasörü sonradan silme ya da taşıma.
 3. Chrome'un adres çubuğuna `chrome://extensions` yaz ve Enter'a bas.
-4. Sağ üstten **Geliştirici modu**nu aç **(1)**.
+4. Sağ üstten **Geliştirici modu**nu aç **(1)** ve açık bırak. Kapatırsan Chrome, klasörden yüklenen eklentileri durdurur.
 5. **Paketlenmemiş öğe yükle**'ye bas **(2)** ve çıkardığın `udemy-turkce-altyazi` klasörünü seç.
 
 ![Uzantılar sayfasında basılacak iki yer](gorseller/kurulum.webp)
@@ -18,7 +18,17 @@ Açık Udemy sekmelerin varsa bir kez yenile.
 
 ## Güncelleme
 
-GitHub'dan kurulan eklentiler kendiliğinden güncellenmez.
+### Otomatik
+
+1. Yeni sürüm çıkınca eklenti menüsünün altında **Sürüm … çıktı, güncelle** yazar; ona bas. Beklemeden açmak istersen eklentideki **Rehber** sayfasından **Güncelleme**'ye git.
+2. **Klasörü seç ve aç**'a bas ve kurulumda seçtiğin `udemy-turkce-altyazi` klasörünü göster. Chrome izin isteyince onayla.
+3. Tarayıcıyı kapatıp açtıktan sonraki ilk güncellemede Chrome izni yeniden sorar. **Her ziyarette izin ver**'i seç; bundan sonra sormaz.
+
+![Güncelleme sayfası: kurulu sürüm ve otomatik güncelleme düğmesi](gorseller/guncelleme-sayfasi.webp)
+
+Yeni sürüm, açık bir Udemy sekmesi yokken kendiliğinden kurulur. Kelime listen, terimlerin, anahtarların ve ayarların yerinde kalır. Vazgeçersen aynı sayfada **Kapat**'a bas.
+
+### Elle
 
 1. Yeni zip'i indir ve eski klasörün **üstüne** çıkar.
 2. `chrome://extensions` sayfasında eklentinin yenile düğmesine bas.
@@ -87,6 +97,8 @@ Gemini kursun adını, dersin tamamını ve terimlerini birlikte gördüğü iç
 | Ne oluyor? | Ne yapmalısın? |
 | --- | --- |
 | "Manifest dosyası eksik" uyarısı çıkıyor | Bir üst klasörü seçmişsindir. İçinde `manifest.json` olan `udemy-turkce-altyazi` klasörünü seç |
+| Eklenti kendiliğinden kapandı, açılmıyor | `chrome://extensions` sayfasında **Geliştirici modu**nun açık olduğuna bak |
+| Güncelleme sayfası "eklentinin kurulu olduğu klasör değil" diyor | Zip'i birden çok yere çıkarmış olabilirsin. `chrome://extensions` sayfasında eklentinin **Ayrıntılar**'ına bas; hangi klasörden yüklendiği orada yazar |
 | Altyazı hiç çıkmıyor | Udemy sayfasını yenile, sonra eklenti simgesine basıp durumu oku |
 | "Bu derste İngilizce altyazı yok" | Çevrilecek metin olmadığı için bu ders çevrilemez |
 | "Bu derste zaten Türkçe altyazı var" | Oynatıcının altyazı menüsünden Türkçeyi seç |

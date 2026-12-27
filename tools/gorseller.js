@@ -35,7 +35,7 @@ async function makeLesson() {
 }
 
 async function openChrome(port, scale) {
-  const hosts = ['*.udemy.com', '*.udemycdn.com', 'translate.googleapis.com', 'generativelanguage.googleapis.com'];
+  const hosts = ['*.udemy.com', '*.udemycdn.com', 'api.github.com', 'translate.googleapis.com', 'generativelanguage.googleapis.com'];
   const context = await chromium.launchPersistentContext(file(`profil-${scale}`), {
     channel: 'chromium',
     headless: true,
@@ -122,7 +122,7 @@ async function takeStills(port) {
   });
   const pages = await context.newPage();
   await pages.setViewportSize({ width: 960, height: 600 });
-  for (const [name, address] of [['kelimeler', 'words/words.html'], ['terimler', 'terms/terms.html'], ['anahtarlar', 'keys/keys.html'], ['rehber', 'guide/guide.html']]) {
+  for (const [name, address] of [['kelimeler', 'words/words.html'], ['terimler', 'terms/terms.html'], ['anahtarlar', 'keys/keys.html'], ['guncelleme-sayfasi', 'update/update.html'], ['rehber', 'guide/guide.html']]) {
     await pages.goto(url(address));
     await wait(300);
     if (name === 'rehber') await pages.screenshot({ path: file('rehber.png'), fullPage: true });
