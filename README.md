@@ -74,7 +74,7 @@ Eklenti düz JavaScript'tir; derleme adımı ve bağımlılığı yoktur. Kaynak
 | `npm run gorseller` | Bu sayfadaki görselleri yeniden üretir |
 | `npm run paketle` | `dist/udemy-turkce-altyazi.zip` dosyasını hazırlar |
 
-Yeni sürüm yayımlamak için `manifest.json` ve `package.json` içindeki sürümü yükselt, [CHANGELOG.md](CHANGELOG.md) dosyasına bir başlık ekle ve `v1.7.0` gibi aynı numaralı etiketi gönder. GitHub testleri çalıştırır ve zip'i yayımlar. Otomatik güncellemeyi açmış kullanıcılara sürüm birkaç saat içinde ulaşır.
+Yeni sürüm yayımlamak için `manifest.json` ve `package.json` içindeki sürümü yükselt, [CHANGELOG.md](CHANGELOG.md) dosyasına bir başlık ekle. Değişiklikler `main` dalına girince GitHub'da **Actions > Sürüm > Run workflow**'a bas. GitHub testleri çalıştırır ve zip'i yayımlar. Otomatik güncellemeyi açmış kullanıcılara sürüm birkaç saat içinde ulaşır.
 
 Katkı vermek istersen [CONTRIBUTING.md](CONTRIBUTING.md) dosyasına bak.
 

@@ -1,8 +1,10 @@
-# v1.7.0 gibi bir etiket gönderilince zip'i hazırlayıp sürüm olarak yayımlar.
+# Actions sayfasında "Run workflow"a basınca ya da v1.7.0 gibi bir etiket gönderilince
+# zip'i hazırlayıp manifest.json'daki sürüm numarasıyla yayımlar.
 name: Sürüm
 on:
   push:
     tags: ['v*']
+  workflow_dispatch:
 permissions:
   contents: write
 jobs:
@@ -13,8 +15,14 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - name: Etiket, manifest.json'daki sürümle aynı mı?
-        run: test "$GITHUB_REF_NAME" = "v$(node -p "require('./extension/manifest.json').version")"
+      - name: Sürüm numarasını oku
+        run: |
+          surum=$(node -p "require('./extension/manifest.json').version")
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "v$surum" ]; then
+            echo "::error::Etiket $GITHUB_REF_NAME ama manifest.json $surum diyor"
+            exit 1
+          fi
+          echo "SURUM=$surum" >> "$GITHUB_ENV"
       - run: npm test
       - run: npm run paketle
       - name: Yayımla
@@ -23,9 +31,9 @@ jobs:
         run: |
           {
             # CHANGELOG.md içinde bu sürümün başlığı altındaki satırlar
-            awk -v surum="## ${GITHUB_REF_NAME#v}" '/^## /{yaz = ($0 == surum); next} yaz' CHANGELOG.md
+            awk -v surum="## $SURUM" '/^## /{yaz = ($0 == surum); next} yaz' CHANGELOG.md
             echo
             echo "**Kurulum:** Aşağıdaki udemy-turkce-altyazi.zip dosyasını indir ve [adımları](https://github.com/$GITHUB_REPOSITORY#kurulum) izle. Zaten kullanıyorsan [güncelleme](https://github.com/$GITHUB_REPOSITORY/blob/main/docs/REHBER.md#güncelleme) bölümüne bak."
           } > notlar.md
-          gh release create "$GITHUB_REF_NAME" dist/udemy-turkce-altyazi.zip \
-            --title "Udemy Türkçe Altyazı ${GITHUB_REF_NAME#v}" --notes-file notlar.md
+          gh release create "v$SURUM" dist/udemy-turkce-altyazi.zip --target "$GITHUB_SHA" \
+            --title "Udemy Türkçe Altyazı $SURUM" --notes-file notlar.md
