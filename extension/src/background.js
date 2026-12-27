@@ -1,5 +1,5 @@
 // Sayfanın güvenlik kurallarına takılmadan dış istekleri yapan arka plan betiği.
-importScripts('vtt.js', 'translate.js', 'gemini.js', 'keys.js', 'lookup.js');
+importScripts('vtt.js', 'translate.js', 'gemini.js', 'keys.js', 'lookup.js', 'update.js');
 
 async function fetchVtt(url) {
   const { protocol, hostname } = new URL(url);
@@ -14,6 +14,21 @@ async function fetchVtt(url) {
 chrome.runtime.onInstalled.addListener(({ reason }) => {
   UTA.migrateKey();
   if (reason === 'install') chrome.tabs.create({ url: 'guide/guide.html' });
+});
+
+// Yeni sürüm denetimi. Alarmlar yeniden başlatmada silinebildiği için her açılışta bakılır.
+const UPDATE = 'update';
+chrome.alarms.get(UPDATE).then((alarm) => alarm ?? chrome.alarms.create(UPDATE, { delayInMinutes: 1, periodInMinutes: 180 }));
+chrome.alarms.onAlarm.addListener(({ name }) => {
+  if (name === UPDATE) UTA.autoUpdate().catch(() => {}); // başarısızsa bir sonraki alarmda yeniden denenir
+});
+
+// Güncelleme sayfasından kurulan sürümün ilk açılışı.
+chrome.storage.local.get('updated').then(async ({ updated }) => {
+  if (!updated) return;
+  await chrome.storage.local.remove('updated');
+  for (const { id } of await chrome.tabs.query({ url: 'https://*.udemy.com/*' })) chrome.tabs.reload(id);
+  chrome.tabs.create({ url: 'update/update.html' });
 });
 
 const handlers = {

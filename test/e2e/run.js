@@ -3,6 +3,7 @@
 // `node test/e2e/run.js --google`   → gerçek Google Çeviri; ekran görüntülerini SHOTS klasörüne yazar
 const { chromium } = require('playwright');
 const { execFileSync } = require('node:child_process');
+const { createHash } = require('node:crypto');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -13,6 +14,11 @@ const REAL = process.argv.includes('--google');
 const ONLY = process.argv.slice(2).filter((arg) => !arg.startsWith('--')); // ör. `run.js hız çift`
 const SHOTS = process.env.SHOTS;
 const EXTENSION = path.join(__dirname, '../../extension');
+const readFiles = (dir) => // { 'extension/src/a.js': Buffer }
+  Object.fromEntries(fs.readdirSync(dir, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => path.join(entry.parentPath, entry.name))
+    .map((file) => [`extension/${path.relative(dir, file)}`, fs.readFileSync(file)]));
 const url = (id) => `https://www.udemy.com/course/demo/learn/lecture/${id}`;
 
 // Bütün grupların kullandığı sertifika ve video.
@@ -25,12 +31,33 @@ function makeFixtures() {
   return { dir, key: fs.readFileSync(file('key.pem')), cert: fs.readFileSync(file('cert.pem')), media: file('media.webm') };
 }
 
+// Eklentinin kopyası ve kullanıcının o klasör için "Her ziyarette izin ver" dediği profil.
+// Klasör penceresi ve izin kutusu başsız tarayıcıda açılamadığı için bu iki adım taklit edilir.
+function prepareUpdate(tmp) {
+  const extension = path.join(tmp, 'udemy-turkce-altyazi');
+  fs.cpSync(EXTENSION, extension, { recursive: true });
+  const id = [...createHash('sha256').update(extension).digest('hex').slice(0, 32)].map((c) => String.fromCharCode(97 + parseInt(c, 16))).join('');
+  const site = (setting) => ({ [`chrome-extension://${id}/,*`]: { last_modified: '13442845380824210', setting } });
+  const other = path.join(tmp, 'baska');
+  fs.mkdirSync(other);
+  const objects = [extension, other].map((dir) => ({ 'display-name': path.basename(dir), 'is-directory': true, path: dir, readable: true, writable: true }));
+  fs.mkdirSync(path.join(tmp, 'profile/Default'), { recursive: true });
+  fs.writeFileSync(path.join(tmp, 'profile/Default/Preferences'), JSON.stringify({
+    profile: { content_settings: { exceptions: {
+      file_system_access_chooser_data: site({ 'chosen-objects': objects }),
+      file_system_access_extended_permission: site(1),
+    } } },
+  }));
+  return extension;
+}
+
 async function run(group, fixtures) {
   const started = Date.now();
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'uta-'));
   const mock = await startMock(fixtures);
+  const extension = group === 'güncelleme' ? prepareUpdate(tmp) : EXTENSION;
 
-  const hosts = ['*.udemy.com', '*.udemycdn.com', ...(REAL ? [] : ['translate.googleapis.com', 'generativelanguage.googleapis.com'])];
+  const hosts = ['*.udemy.com', '*.udemycdn.com', 'api.github.com', 'raw.githubusercontent.com', ...(REAL ? [] : ['translate.googleapis.com', 'generativelanguage.googleapis.com'])];
   const proxy = REAL && process.env.HTTPS_PROXY;
   const context = await chromium.launchPersistentContext(path.join(tmp, 'profile'), {
     channel: 'chromium',
@@ -38,8 +65,8 @@ async function run(group, fixtures) {
     viewport: { width: 1280, height: 640 },
     deviceScaleFactor: SHOTS ? 2 : 1,
     args: [
-      `--disable-extensions-except=${EXTENSION}`,
-      `--load-extension=${EXTENSION}`,
+      `--disable-extensions-except=${extension}`,
+      `--load-extension=${extension}`,
       '--ignore-certificate-errors',
       `--host-resolver-rules=${hosts.map((h) => `MAP ${h} 127.0.0.1:${mock.port}`).join(',')}`,
       ...(proxy ? [`--proxy-server=${proxy}`, `--proxy-bypass-list=${hosts.join(';')}`] : ['--no-proxy-server']),
@@ -698,7 +725,7 @@ async function run(group, fixtures) {
       await step('imza her sayfada siteye gider, menüdeki rehber açılır', async () => {
         const base = `chrome-extension://${new URL(worker.url()).host}`;
         const tab = await context.newPage();
-        for (const name of ['popup/popup', 'words/words', 'terms/terms', 'keys/keys', 'guide/guide']) {
+        for (const name of ['popup/popup', 'words/words', 'terms/terms', 'keys/keys', 'guide/guide', 'update/update']) {
           await tab.goto(`${base}/${name}.html`);
           await tab.getByRole('link', { name: 'Made by EC', exact: true }).waitFor();
           assert.equal(await tab.getAttribute('.sign', 'href'), 'https://emircan.tr', name);
@@ -769,6 +796,146 @@ async function run(group, fixtures) {
         assert.equal(await udemyCaption(), 'visible');
         await worker.evaluate(() => chrome.storage.local.set({ enabled: true }));
         await waitState('ready');
+      });
+    }
+
+    if (group === 'güncelleme') {
+      const base = `chrome-extension://${new URL(worker.url()).host}`;
+      const saved = {
+        words: [{ id: 'a', word: 'a', meaning: 'b', base: '', pos: '', sentence: '', sentenceTr: '', addedAt: 1 }],
+        terms: [{ en: 'hook', tr: '' }], geminiKeys: [{ id: 'k', key: 'gizli-1234' }], mode: 'dual', fontSize: 33,
+      };
+      const readSaved = (from) => from.evaluate((keys) => chrome.storage.local.get(keys), Object.keys(saved));
+      const onDisk = () => JSON.parse(fs.readFileSync(path.join(extension, 'manifest.json'))).version;
+      const current = onDisk();
+      // Yayımlanan sürüm: aynı eklenti, yeni sürüm numarası ve yeni bir dosya.
+      const publish = (version, more = {}) => {
+        const files = { ...readFiles(extension), 'extension/src/yeni.js': Buffer.from(`// ${version}`), 'README.md': Buffer.from('x') };
+        files['extension/manifest.json'] = Buffer.from(String(files['extension/manifest.json']).replace(/"version": ".*?"/, `"version": "${version}"`));
+        mock.state.github = { version, files, ...more };
+      };
+      // Klasör penceresi yerine gerçek klasör sayfaya bırakılır; dönen tutamaç Chrome'un gerçek tutamacıdır.
+      const pick = async (tab, dir) => {
+        await tab.evaluate(() => {
+          window.ondragover = (event) => event.preventDefault();
+          window.ondrop = (event) => {
+            event.preventDefault();
+            const handle = event.dataTransfer.items[0].getAsFileSystemHandle();
+            window.showDirectoryPicker = () => handle;
+          };
+        });
+        const cdp = await context.newCDPSession(tab);
+        for (const type of ['dragEnter', 'dragOver', 'drop']) {
+          await cdp.send('Input.dispatchDragEvent', { type, x: 300, y: 20, data: { items: [], files: [dir], dragOperationsMask: 1 } });
+        }
+        await tab.waitForFunction(() => !String(window.showDirectoryPicker).includes('native code'));
+      };
+      const openPage = async () => {
+        const tab = await context.newPage();
+        await tab.goto(`${base}/update/update.html`);
+        await tab.waitForSelector('#auto:not([hidden])');
+        return tab;
+      };
+      const alarm = (from) => from.evaluate(() => chrome.alarms.create('update', { when: Date.now() }));
+      const restarted = () => context.waitForEvent('serviceworker', { timeout: 15000 });
+
+      await worker.evaluate((saved) => chrome.storage.local.set(saved), saved);
+      // Kullanıcıda kurulumdan beri açık olan mod; kapalıyken Chrome, klasörden yüklenen eklentiyi yeniden başlatmaz.
+      const settings = await context.newPage();
+      await settings.goto('chrome://extensions');
+      await settings.evaluate(() => chrome.developerPrivate.updateProfileConfiguration({ inDeveloperMode: true }));
+      await settings.close();
+
+      await step('yeni sürüm yoksa bunu söyler, otomatik güncelleme kapalı başlar', async () => {
+        const tab = await openPage();
+        assert.equal(await tab.innerText('#version'), `Sürüm ${current} kurulu. En yenisi bu.`);
+        assert.equal(await tab.innerText('#state'), 'Kapalı');
+        assert.ok((await worker.evaluate(() => chrome.alarms.get('update'))).periodInMinutes === 180);
+        await tab.close();
+      });
+
+      await step('yeni sürüm menüde görünür; izin yokken hiçbir şey kurulmaz', async () => {
+        publish('99.0.0');
+        await alarm(worker);
+        await page.waitForTimeout(600);
+        assert.equal(onDisk(), current);
+        const popup = await context.newPage();
+        await popup.goto(`${base}/popup/popup.html`);
+        await popup.waitForSelector('#update:not([hidden])');
+        assert.equal(await popup.innerText('#update'), 'Sürüm 99.0.0 çıktı, güncelle');
+        const footer = await popup.evaluate(() => ({ height: document.querySelector('footer').offsetHeight, wide: document.body.scrollWidth }));
+        assert.ok(footer.height <= 46 && footer.wide <= 348, JSON.stringify(footer));
+        const [opened] = await Promise.all([context.waitForEvent('page'), popup.click('#update')]);
+        assert.match(opened.url(), /update\/update\.html$/);
+        await opened.close();
+        await popup.close();
+      });
+
+      await step('yanlış klasör kabul edilmez, bozuk inen sürüm kurulmaz', async () => {
+        const tab = await openPage();
+        assert.equal(await tab.innerText('#version'), `Sürüm 99.0.0 çıktı. Sende ${current} kurulu.`);
+        await pick(tab, path.join(tmp, 'baska'));
+        await tab.click('#go');
+        await tab.waitForSelector('#problem:not([hidden])', { timeout: 5000 });
+        assert.match(await tab.innerText('#problem'), /kurulu olduğu klasör değil/);
+        const files = mock.state.github.files;
+        mock.state.github.broken = true;
+        await tab.close();
+        const second = await openPage();
+        await pick(second, extension);
+        await second.click('#go');
+        await second.waitForSelector('#problem:not([hidden])', { timeout: 5000 });
+        assert.match(await second.innerText('#problem'), /eksik ya da bozuk/);
+        assert.equal(onDisk(), current);
+        assert.equal(await second.innerText('#state'), 'Açık', 'klasör bir kez seçilince hatırlanır');
+        assert.deepEqual(fs.readdirSync(extension).filter((name) => name.startsWith('deneme')), []);
+        mock.state.github = { version: '99.0.0', files };
+        await second.close();
+      });
+
+      let next;
+      await step('Güncelle’ye basınca kurulur, kelimeler, terimler, anahtarlar ve ayarlar kalır', async () => {
+        await page.goto(url(101));
+        await waitState('ready');
+        const tab = await openPage();
+        const [, opened] = await Promise.all([
+          restarted().then((w) => (next = w)),
+          context.waitForEvent('page', { predicate: (p) => p !== tab, timeout: 15000 }),
+          tab.click('#go'),
+        ]);
+        await opened.waitForSelector('#auto:not([hidden])');
+        assert.equal(await opened.innerText('#version'), 'Sürüm 99.0.0 kurulu. En yenisi bu.');
+        assert.equal(await opened.innerText('#state'), 'Açık');
+        assert.equal(await next.evaluate(() => chrome.runtime.getManifest().version), '99.0.0');
+        assert.equal(fs.readFileSync(path.join(extension, 'src/yeni.js'), 'utf8'), '// 99.0.0');
+        assert.ok(!fs.existsSync(path.join(extension, 'README.md')));
+        assert.deepEqual(await readSaved(next), saved);
+        await page.waitForSelector('.uta-overlay', { state: 'attached', timeout: 10000 }); // ders sekmesi yenilendi
+        await opened.close();
+      });
+
+      await step('ders açıkken bekler, sekme kapanınca kendiliğinden kurar', async () => {
+        publish('99.1.0');
+        await alarm(next);
+        await page.waitForTimeout(1500);
+        assert.equal(onDisk(), '99.0.0');
+        await page.goto('about:blank');
+        const again = restarted();
+        await alarm(next);
+        next = await again;
+        assert.equal(await next.evaluate(() => chrome.runtime.getManifest().version), '99.1.0');
+        assert.deepEqual(await readSaved(next), saved);
+      });
+
+      await step('kapatılınca kendiliğinden kurmaz', async () => {
+        const tab = await openPage();
+        await tab.click('#off');
+        await tab.waitForFunction(() => document.getElementById('state').textContent === 'Kapalı');
+        await tab.close();
+        publish('99.2.0');
+        await alarm(next);
+        await page.waitForTimeout(1500);
+        assert.equal(onDisk(), '99.1.0');
       });
     }
 
@@ -924,7 +1091,7 @@ async function run(group, fixtures) {
   }
 }
 
-const GROUPS = REAL ? ['google'] : ['tek', 'hız', 'çift', 'kelime', 'terim', 'gemini', 'gezinme', 'ayar', 'sınır'].filter((name) => !ONLY.length || ONLY.includes(name));
+const GROUPS = REAL ? ['google'] : ['tek', 'hız', 'çift', 'kelime', 'terim', 'gemini', 'gezinme', 'ayar', 'sınır', 'güncelleme'].filter((name) => !ONLY.length || ONLY.includes(name));
 
 const fixtures = makeFixtures();
 Promise.allSettled(GROUPS.map((group) => run(group, fixtures))).then((results) => {

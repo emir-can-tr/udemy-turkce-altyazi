@@ -1,11 +1,11 @@
 {
   "manifest_version": 3,
   "name": "Udemy Türkçe Altyazı",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "description": "Türkçe altyazısı olmayan Udemy derslerinin İngilizce altyazısını Türkçeye çevirir; yalnızca Türkçe ya da çift altyazı gösterir.",
   "homepage_url": "https://emircan.tr",
   "minimum_chrome_version": "123",
-  "permissions": ["storage", "unlimitedStorage"],
+  "permissions": ["storage", "unlimitedStorage", "alarms"],
   "host_permissions": [
     "https://*.udemy.com/*",
     "https://*.udemycdn.com/*",

@@ -1,0 +1,52 @@
+#auto {
+  display: block;
+  margin-block: 24px;
+}
+
+#auto[hidden] {
+  display: none;
+}
+
+#auto h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+#auto p {
+  margin: 6px 0 0;
+}
+
+#auto div {
+  display: flex;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+#state {
+  margin-left: 6px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 400;
+}
+
+#state[data-tone="good"] {
+  color: var(--good);
+}
+
+#state[data-tone="problem"],
+.problem {
+  color: var(--problem);
+}
+
+/* İkinci düğme, yanındaki asıl düğmeyle yarışmasın. */
+#off {
+  border-color: var(--line);
+  background: var(--bg);
+  color: var(--text);
+  font-weight: 400;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}

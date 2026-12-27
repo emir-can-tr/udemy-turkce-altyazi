@@ -296,6 +296,11 @@ footer a:not(.sign) {
   text-decoration: none;
 }
 
+footer #update {
+  color: var(--accent);
+  font-weight: 600;
+}
+
 footer a:not(.sign):hover {
   color: var(--text);
   text-decoration: underline;

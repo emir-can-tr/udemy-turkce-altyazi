@@ -117,5 +117,10 @@ UTA.loadWords().then((words) => {
 UTA.loadTerms().then((terms) => {
   document.querySelector('#terms span').textContent = terms.length;
 });
+UTA.knownUpdate().then((version) => {
+  $('update').textContent = `Sürüm ${version} çıktı, güncelle`;
+  $('update').hidden = !version;
+  $('guide').hidden = Boolean(version);
+});
 refresh();
 setInterval(refresh, 500);

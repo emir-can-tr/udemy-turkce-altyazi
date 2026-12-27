@@ -1,6 +1,7 @@
 // Udemy ders sayfasının, ders API'sinin ve (istenirse) çeviri hizmetinin taklidi.
 const https = require('node:https');
 const fs = require('node:fs');
+const { createHash } = require('node:crypto');
 
 const LINES = [
   'Welcome back. In this lecture we are going',
@@ -68,11 +69,23 @@ window.go=(id)=>{history.pushState({},'','/course/demo/learn/lecture/'+id);mount
 
 // demo: README görselleri için örnek ders ({ html, vtt, translate, dictionary }); bkz. tools/gorseller.js
 module.exports.startMock = ({ key, cert, media, demo }) => {
-  const state = { lookups: 0, translateCalls: 0, translateStatus: 200, translateDelay: 0, sent: [], geminiByKey: {}, geminiDelay: 0, gemini: [], apiCalls: [] };
+  const state = { lookups: 0, translateCalls: 0, translateStatus: 200, translateDelay: 0, sent: [], geminiByKey: {}, geminiDelay: 0, gemini: [], apiCalls: [], github: { version: '0.0.1', files: {} } };
   const video = fs.readFileSync(media);
   const server = https.createServer({ key, cert }, async (req, res) => {
     const { pathname } = new URL(req.url, 'https://x');
     const send = (status, type, body, headers = {}) => res.writeHead(status, { 'Content-Type': type, ...headers }).end(body);
+
+    if (/github/.test(req.headers.host)) {
+      const { version, files } = state.github; // files: { 'extension/…': Buffer }
+      const open = { 'Access-Control-Allow-Origin': '*' };
+      if (pathname.endsWith('/releases/latest')) return send(200, 'application/json', JSON.stringify({ tag_name: `v${version}` }), open);
+      if (pathname.endsWith(`/git/trees/v${version}`)) {
+        const sha = (data) => createHash('sha1').update(`blob ${data.length}\0`).update(data).digest('hex');
+        return send(200, 'application/json', JSON.stringify({ tree: Object.entries(files).map(([path, data]) => ({ path, type: 'blob', sha: sha(data) })) }), open);
+      }
+      const data = files[pathname.split(`/v${version}/`)[1]];
+      return send(data ? 200 : 404, 'text/plain', state.github.broken ? 'bozuk' : data ?? 'yok', open);
+    }
 
     if (req.headers.host.startsWith('generativelanguage.')) {
       let body = '';
