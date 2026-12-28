@@ -82,7 +82,7 @@ Görseller, örnek bir ders sayfasında çekildi.
 
 ## Lisans
 
-Kod [MIT](LICENSE) lisanslıdır. EC logosu bu lisansın kapsamında değildir.
+Kod [MIT](LICENSE) lisanslıdır.
 
 ---
 
