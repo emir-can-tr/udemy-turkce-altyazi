@@ -6,7 +6,9 @@ Türkçe altyazısı olmayan Udemy derslerinde İngilizce altyazıyı Türkçeye
 
 [Kurulum](#kurulum) · [Ayrıntılı rehber](docs/REHBER.md) · [Sorun bildir](../../issues)
 
-<p align="center"><a href="docs/tanitim.mp4"><img src="docs/gorseller/video.webp" width="640" alt="Tanıtım videosunu izle (43 saniye)" /></a></p>
+![Tanıtım videosu: eklenti açılınca İngilizce altyazının yerine Türkçesi gelir](docs/gorseller/tanitim.webp)
+
+Sesli hâli için [videoyu indir](docs/tanitim.mp4?raw=true) (MP4, 7 MB).
 
 ## Neler yapar?
 
