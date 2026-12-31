@@ -6,10 +6,15 @@ on:
     tags: ['v*']
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 jobs:
+  testler:
+    uses: ./.github/workflows/test.yml
   yayimla:
+    needs: testler
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -23,7 +28,6 @@ jobs:
             exit 1
           fi
           echo "SURUM=$surum" >> "$GITHUB_ENV"
-      - run: npm test
       - run: npm run paketle
       - name: Yayımla
         env:
