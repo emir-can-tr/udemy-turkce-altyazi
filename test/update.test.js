@@ -5,14 +5,16 @@ const { createHash } = require('node:crypto');
 let data = {};
 let github;
 globalThis.chrome = {
-  runtime: { getManifest: () => ({ version: '1.7.0' }) },
+  runtime: { getManifest: () => ({ version: '1.7.0', permissions: ['storage'], host_permissions: ['https://*.udemy.com/*'], content_scripts: [{ matches: ['https://*.udemy.com/*'] }] }) },
   storage: { local: {
     get: async (key) => structuredClone({ [key]: data[key] }),
     set: async (items) => void Object.assign(data, structuredClone(items)),
   } },
 };
+Object.defineProperty(globalThis, 'navigator', { value: { userAgent: 'Mozilla/5.0 Chrome/140.0.0.0 Safari/537.36' } });
+require('../extension/src/database.js');
 require('../extension/src/update.js');
-const { isNewer, findUpdate, downloadUpdate, writeFiles, installUpdate } = globalThis.UTA;
+const { isNewer, findUpdate, knownUpdate, downloadUpdate, writeFiles, installUpdate } = globalThis.UTA;
 
 const API = 'https://api.github.com/repos/emir-can-tr/udemy-turkce-altyazi';
 const RAW = 'https://raw.githubusercontent.com/emir-can-tr/udemy-turkce-altyazi';
@@ -54,7 +56,7 @@ function makeFolder(entries = {}, log = []) {
   };
 }
 
-const manifest = (version) => JSON.stringify({ version });
+const manifest = (version, more) => JSON.stringify({ version, ...more });
 
 test('sürümler sayı olarak karşılaştırılır', () => {
   assert.equal(isNewer('1.10.0', '1.9.3'), true);
@@ -96,6 +98,41 @@ test('bozuk inen dosya ya da yanlış sürüm varsa klasöre hiçbir şey yazıl
   assert.deepEqual(folder.entries, { 'manifest.json': 'eski' });
 });
 
+test('yeni izin isteyen sürüm kurulmaz, istediği izinler söylenir', async () => {
+  const folder = makeFolder({ 'manifest.json': 'eski' });
+  for (const more of [
+    { permissions: ['storage', 'cookies'] },
+    { optional_permissions: ['cookies'] },
+    { host_permissions: ['https://*.udemy.com/*', '<all_urls>'] },
+    { optional_host_permissions: ['<all_urls>'] },
+    { content_scripts: [{ matches: ['https://*.udemy.com/*'] }, { matches: ['<all_urls>'] }] },
+  ]) {
+    release('1.8.0', { 'extension/manifest.json': manifest('1.8.0', more) });
+    await assert.rejects(installUpdate(folder, '1.8.0'), /yeni izin istiyor: (cookies|<all_urls>)\./);
+  }
+  assert.deepEqual(folder.entries, { 'manifest.json': 'eski' });
+  release('1.8.0', { 'extension/manifest.json': manifest('1.8.0', { permissions: ['storage'] }) });
+  await installUpdate(folder, '1.8.0');
+  assert.match(folder.entries['manifest.json'], /1\.8\.0/);
+});
+
+test('daha yeni Chrome isteyen sürüm kurulmaz', async () => {
+  const folder = makeFolder({ 'manifest.json': 'eski' });
+  release('1.8.0', { 'extension/manifest.json': manifest('1.8.0', { minimum_chrome_version: '141' }) });
+  await assert.rejects(installUpdate(folder, '1.8.0'), /Chrome 141/);
+  assert.deepEqual(folder.entries, { 'manifest.json': 'eski' });
+  release('1.8.0', { 'extension/manifest.json': manifest('1.8.0', { minimum_chrome_version: '140' }) });
+  await installUpdate(folder, '1.8.0');
+});
+
+test('arka plan uzun süredir bakmadıysa menü yeni sürüme kendisi bakar', async () => {
+  release('1.8.0', {});
+  data = { update: { version: null, checkedAt: Date.now() - 60_000 } };
+  assert.equal(await knownUpdate(), null);
+  data = { update: { version: null, checkedAt: Date.now() - 7 * 3_600_000 } };
+  assert.equal(await knownUpdate(), '1.8.0');
+});
+
 test('dosyalar alt klasörleriyle yazılır, klasördeki öteki dosyalara dokunulmaz', async () => {
   const folder = makeFolder({ 'manifest.json': 'eski', 'notlarım.txt': 'kalsın', src: { 'a.js': 'eski' } });
   const bytes = (text) => new TextEncoder().encode(text);
@@ -107,6 +144,8 @@ test('dosyalar alt klasörleriyle yazılır, klasördeki öteki dosyalara dokunu
 test('GitHub yanıt vermezse anlaşılır bir hata döner', async () => {
   globalThis.fetch = async () => new Response('sınır', { status: 403 });
   await assert.rejects(findUpdate(), /GitHub/);
+  data = { update: { version: '1.8.0', checkedAt: 0 } };
+  assert.equal(await knownUpdate(), '1.8.0');
   globalThis.fetch = async () => { throw new TypeError('Failed to fetch'); };
   await assert.rejects(findUpdate(), /GitHub/);
 });

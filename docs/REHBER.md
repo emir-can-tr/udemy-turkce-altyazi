@@ -28,6 +28,8 @@ Açık Udemy sekmelerin varsa bir kez yenile.
 
 Yeni sürüm, açık bir Udemy sekmesi yokken kendiliğinden kurulur. Kelime listen, terimlerin, anahtarların ve ayarların yerinde kalır. Vazgeçersen aynı sayfada **Kapat**'a bas.
 
+Yeni sürüm fazladan izin istiyorsa ya da Chrome'un o sürüm için eskiyse kendiliğinden kurulmaz. **Güncelle**'ye basınca nedeni yazar.
+
 ### Elle
 
 1. Yeni zip'i indir ve eski klasörün **üstüne** çıkar.

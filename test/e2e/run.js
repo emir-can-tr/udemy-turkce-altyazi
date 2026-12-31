@@ -571,6 +571,9 @@ async function run(group, fixtures) {
         await list.waitForSelector('li:nth-child(3) >> text=Çalışıyor');
         assert.equal(await list.inputValue('#new'), '');
         assert.ok(!(await list.innerText('body')).includes('key-bir'), 'anahtarın tamamı görünmez');
+        // chrome.storage.local'i ders sayfasındaki betik de okuyabilir.
+        const readable = await worker.evaluate(async () => JSON.stringify(await chrome.storage.local.get()));
+        assert.ok(!readable.includes('key-bir'), 'anahtar ders sayfasından okunamaz');
         await waitState('ready');
         await seek(1);
         assert.match(await shown(), /^GEMİNİ Welcome/);
@@ -805,14 +808,19 @@ async function run(group, fixtures) {
         words: [{ id: 'a', word: 'a', meaning: 'b', base: '', pos: '', sentence: '', sentenceTr: '', addedAt: 1 }],
         terms: [{ en: 'hook', tr: '' }], geminiKeys: [{ id: 'k', key: 'gizli-1234' }], mode: 'dual', fontSize: 33,
       };
-      const readSaved = (from) => from.evaluate((keys) => chrome.storage.local.get(keys), Object.keys(saved));
+      // Anahtarlar burada 1.7.0'daki yerinde başlar; güncellemeden sonra oradan silinmiş ve taşınmış olmalı.
+      const readSaved = (from) => from.evaluate(async (keys) => {
+        const { geminiKeys = 'taşındı', ...others } = await chrome.storage.local.get(keys);
+        return { ...others, geminiKeys: geminiKeys === 'taşındı' ? await UTA.loadKeys() : 'eski yerinde' };
+      }, Object.keys(saved));
       const onDisk = () => JSON.parse(fs.readFileSync(path.join(extension, 'manifest.json'))).version;
       const current = onDisk();
       // Yayımlanan sürüm: aynı eklenti, yeni sürüm numarası ve yeni bir dosya.
-      const publish = (version, more = {}) => {
+      const publish = (version, change = () => {}) => {
         const files = { ...readFiles(extension), 'extension/src/yeni.js': Buffer.from(`// ${version}`), 'README.md': Buffer.from('x') };
         files['extension/manifest.json'] = Buffer.from(String(files['extension/manifest.json']).replace(/"version": ".*?"/, `"version": "${version}"`));
-        mock.state.github = { version, files, ...more };
+        change(files);
+        mock.state.github = { version, files };
       };
       // Klasör penceresi yerine gerçek klasör sayfaya bırakılır; dönen tutamaç Chrome'un gerçek tutamacıdır.
       const pick = async (tab, dir) => {
@@ -837,6 +845,8 @@ async function run(group, fixtures) {
         return tab;
       };
       const alarm = (from) => from.evaluate(() => chrome.alarms.create('update', { when: Date.now() }));
+      // Alarmın yaptığı iş, bitmesi beklenerek; "kurulmadı" demek için süre tahmin edilmez.
+      const check = (from) => from.evaluate(() => UTA.autoUpdate().then(() => '', (error) => error.message));
       const restarted = () => context.waitForEvent('serviceworker', { timeout: 15000 });
 
       await worker.evaluate((saved) => chrome.storage.local.set(saved), saved);
@@ -856,8 +866,7 @@ async function run(group, fixtures) {
 
       await step('yeni sürüm menüde görünür; izin yokken hiçbir şey kurulmaz', async () => {
         publish('99.0.0');
-        await alarm(worker);
-        await page.waitForTimeout(600);
+        assert.equal(await check(worker), '');
         assert.equal(onDisk(), current);
         const popup = await context.newPage();
         await popup.goto(`${base}/popup/popup.html`);
@@ -916,8 +925,7 @@ async function run(group, fixtures) {
 
       await step('ders açıkken bekler, sekme kapanınca kendiliğinden kurar', async () => {
         publish('99.1.0');
-        await alarm(next);
-        await page.waitForTimeout(1500);
+        assert.equal(await check(next), '');
         assert.equal(onDisk(), '99.0.0');
         await page.goto('about:blank');
         const again = restarted();
@@ -927,15 +935,60 @@ async function run(group, fixtures) {
         assert.deepEqual(await readSaved(next), saved);
       });
 
+      await step('yeni izin isteyen sürüm kendiliğinden kurulmaz, sayfa nedenini söyler', async () => {
+        publish('99.1.5', (files) => {
+          const manifest = JSON.parse(files['extension/manifest.json']);
+          manifest.permissions.push('cookies');
+          files['extension/manifest.json'] = Buffer.from(JSON.stringify(manifest));
+        });
+        assert.match(await check(next), /yeni izin istiyor/);
+        assert.equal(onDisk(), '99.1.0');
+        const tab = await openPage();
+        await tab.click('#go');
+        await tab.waitForSelector('#problem:not([hidden])', { timeout: 5000 });
+        assert.match(await tab.innerText('#problem'), /yeni izin istiyor: cookies\./);
+        assert.equal(onDisk(), '99.1.0');
+        await tab.close();
+      });
+
+      await step('arka planı bozuk bir sürüm menüden onarılır', async () => {
+        publish('99.1.6', (files) => {
+          files['extension/src/background.js'] = Buffer.concat([Buffer.from('throw new Error("bozuk");\n'), files['extension/src/background.js']]);
+        });
+        const background = fs.readFileSync(path.join(extension, 'src/background.js'));
+        const stopped = new Promise((resolve) => next.once('close', resolve));
+        await alarm(next);
+        await stopped;
+        assert.equal(onDisk(), '99.1.6');
+        let popup;
+        for (let i = 0; i < 20; i++) { // Chrome eklentiyi yeniden başlatırken sayfası açılmaz
+          popup = await context.newPage();
+          await popup.goto(`${base}/popup/popup.html`, { timeout: 3000 }).catch(() => {});
+          if (await popup.evaluate(() => chrome.runtime?.getManifest?.().version === '99.1.6').catch(() => false)) break;
+          await popup.close();
+          await page.waitForTimeout(200);
+        }
+        publish('99.1.7', (files) => { files['extension/src/background.js'] = background; });
+        await popup.evaluate(() => chrome.storage.local.set({ update: { version: null, checkedAt: Date.now() - 7 * 3_600_000 } }));
+        await popup.reload();
+        const [tab] = await Promise.all([context.waitForEvent('page'), popup.click('#update:not([hidden])', { timeout: 5000 })]);
+        await popup.close();
+        const again = restarted();
+        await tab.click('#go');
+        next = await again;
+        assert.equal(await next.evaluate(() => chrome.runtime.getManifest().version), '99.1.7');
+        assert.deepEqual(await readSaved(next), saved);
+        for (const opened of context.pages().slice(1)) await opened.close();
+      });
+
       await step('kapatılınca kendiliğinden kurmaz', async () => {
         const tab = await openPage();
         await tab.click('#off');
         await tab.waitForFunction(() => document.getElementById('state').textContent === 'Kapalı');
         await tab.close();
         publish('99.2.0');
-        await alarm(next);
-        await page.waitForTimeout(1500);
-        assert.equal(onDisk(), '99.1.0');
+        assert.equal(await check(next), '');
+        assert.equal(onDisk(), '99.1.7');
       });
     }
 

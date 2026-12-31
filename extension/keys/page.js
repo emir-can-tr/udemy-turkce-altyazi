@@ -60,5 +60,5 @@ $('add').addEventListener('submit', async (event) => {
   await Promise.all(added.map(({ id }) => test(id)));
 });
 
-chrome.storage.onChanged.addListener((changes) => (changes.geminiKeys || changes.keyRests) && render());
+chrome.storage.onChanged.addListener((changes) => (changes.keysChanged || changes.keyRests) && render());
 render();

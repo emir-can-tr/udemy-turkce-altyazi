@@ -2,12 +2,15 @@
 (() => {
   const UTA = (globalThis.UTA ??= {});
 
-  const ENTITIES = { amp: '&', lt: '<', gt: '>', nbsp: ' ', quot: '"', apos: "'", lrm: '', rlm: '' };
+  const ENTITIES = new Map(Object.entries({ amp: '&', lt: '<', gt: '>', nbsp: ' ', quot: '"', apos: "'", lrm: '', rlm: '' }));
+
+  // Geçersiz karakter kodları atlanır.
+  const fromCode = (code) => (code <= 0x10ffff && !(code >= 0xd800 && code <= 0xdfff) ? String.fromCodePoint(code) : '');
 
   UTA.decodeEntities = (text) =>
-    text
-      .replace(/&#(\d+);/g, (_, code) => String.fromCodePoint(Number(code)))
-      .replace(/&(\w+);/g, (whole, name) => ENTITIES[name] ?? whole);
+    text.replace(/&(?:#x([\da-f]+)|#(\d+)|(\w+));/gi, (whole, hex, decimal, name) =>
+      name ? (ENTITIES.get(name) ?? whole) : fromCode(hex ? parseInt(hex, 16) : Number(decimal)),
+    );
 
   const toSeconds = (stamp) =>
     stamp.replace(',', '.').split(':').reduce((total, part) => total * 60 + Number(part), 0);

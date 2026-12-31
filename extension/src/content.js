@@ -325,7 +325,7 @@
     const changed = (name) => settings[name] !== before[name];
     if (changed('fontSize') || changed('opacity')) session?.overlay?.setStyle(settings);
     if (changed('mode')) render();
-    const newKeys = changes.geminiKeys && (session?.notice || session?.state === 'error'); // yeni anahtar denensin
+    const newKeys = changes.keysChanged && (session?.notice || session?.state === 'error'); // yeni anahtar denensin
     if ((['pace', 'engine', 'terms'].some(changed) || newKeys) && session?.source) present(session);
     if (changed('enabled')) tick();
   });

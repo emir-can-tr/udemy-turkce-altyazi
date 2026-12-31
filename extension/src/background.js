@@ -1,5 +1,5 @@
 // Sayfanın güvenlik kurallarına takılmadan dış istekleri yapan arka plan betiği.
-importScripts('vtt.js', 'translate.js', 'gemini.js', 'keys.js', 'lookup.js', 'update.js');
+importScripts('database.js', 'vtt.js', 'translate.js', 'gemini.js', 'keys.js', 'lookup.js', 'update.js');
 
 async function fetchVtt(url) {
   const { protocol, hostname } = new URL(url);
@@ -12,7 +12,7 @@ async function fetchVtt(url) {
 }
 
 chrome.runtime.onInstalled.addListener(({ reason }) => {
-  UTA.migrateKey();
+  UTA.loadKeys(); // eski sürümden kalan anahtarları hemen yeni yerine taşır
   if (reason === 'install') chrome.tabs.create({ url: 'guide/guide.html' });
 });
 
@@ -33,7 +33,7 @@ chrome.storage.local.get('updated').then(async ({ updated }) => {
 
 const handlers = {
   translate: ({ texts, terms }) => UTA.translateTexts(texts, { terms }),
-  gemini: ({ job }) => UTA.translateWithKeys(job), // anahtarlar ders sayfasındaki betiğe hiç gönderilmez
+  gemini: ({ job }) => UTA.translateWithKeys(job), // anahtarlar ders sayfasındaki betiğe hiç ulaşmaz
   testKey: ({ id }) => UTA.testKey(id),
   lookup: ({ query }) => UTA.lookupWord(query),
   fetchVtt: ({ url }) => fetchVtt(url),

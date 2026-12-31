@@ -7,6 +7,7 @@
   const API = `https://api.github.com/repos/${REPO}`;
   const RAW = `https://raw.githubusercontent.com/${REPO}`;
   const SOURCE = 'extension/'; // depoda eklentinin durduğu klasör
+  const STALE = 6 * 3_600_000; // arka plan üç saatte bir bakar
   const BROKEN = 'İnen dosyalar eksik ya da bozuk, hiçbir şey değiştirilmedi. Biraz sonra yeniden dene.';
 
   UTA.isNewer = (a, b) => {
@@ -31,8 +32,17 @@
     return version;
   };
 
+  // Menü için bilinen yeni sürüm. Arka plan uzun süredir bakmadıysa burada bakılır;
+  // arka planı çalışmayan bir sürüm de böylece menüden onarılabilir.
   UTA.knownUpdate = async () => {
-    const version = (await chrome.storage.local.get('update')).update?.version;
+    const { version, checkedAt = 0 } = (await chrome.storage.local.get('update')).update ?? {};
+    if (Date.now() - checkedAt > STALE) {
+      try {
+        return await UTA.findUpdate();
+      } catch {
+        // GitHub'a ulaşılamadı; son bilinene bakılır
+      }
+    }
     return version && UTA.isNewer(version, chrome.runtime.getManifest().version) ? version : null;
   };
 
@@ -44,6 +54,27 @@
     all.set(data, head.length);
     const hash = new Uint8Array(await crypto.subtle.digest('SHA-1', all));
     return Array.from(hash, (byte) => byte.toString(16).padStart(2, '0')).join('');
+  }
+
+  const rightsOf = ({ permissions, optional_permissions, host_permissions, optional_host_permissions, content_scripts }) =>
+    [permissions, optional_permissions, host_permissions, optional_host_permissions, ...(content_scripts ?? []).map(({ matches }) => matches)]
+      .flatMap((rights) => rights ?? []);
+
+  // Chrome, klasörden yüklenen eklentinin yeni izinlerini sormadan verir; fazlasını isteyen sürüm burada durur.
+  // Chrome'u eski kalan kullanıcıda da yeni sürüm hiç açılmayacağı için kurulmaz.
+  function checkManifest(next) {
+    const [, chromeVersion] = navigator.userAgent.match(/Chrome\/([\d.]+)/);
+    const wanted = next.minimum_chrome_version;
+    if (wanted && UTA.isNewer(wanted, chromeVersion)) {
+      throw new Error(`Sürüm ${next.version} için Chrome ${wanted} ya da daha yenisi gerekiyor. Önce Chrome’u güncelle.`);
+    }
+    const current = new Set(rightsOf(chrome.runtime.getManifest()));
+    const added = [...new Set(rightsOf(next))].filter((right) => !current.has(right));
+    if (added.length) {
+      throw new Error(
+        `Sürüm ${next.version} yeni izin istiyor: ${added.join(', ')}. Bu yüzden kendiliğinden kurulmadı. Nedenini sürüm notlarında oku, uygun bulursan aşağıdaki gibi elle güncelle.`,
+      );
+    }
   }
 
   // Bütün dosyalar inip doğrulanmadan sonuç dönmez: [{ path, data }], manifest en sonda.
@@ -61,7 +92,9 @@
         }),
     );
     const manifest = files.find(({ path }) => path === 'manifest.json');
-    if (!manifest || JSON.parse(new TextDecoder().decode(manifest.data)).version !== version) throw new Error(BROKEN);
+    const next = manifest && JSON.parse(new TextDecoder().decode(manifest.data));
+    if (next?.version !== version) throw new Error(BROKEN);
+    checkManifest(next);
     return [...files.filter((file) => file !== manifest), manifest];
   };
 
@@ -80,24 +113,11 @@
   // Yazma yarıda kalırsa manifest eski sürümde kalır ve kurulum bir sonraki denetimde baştan yapılır.
   UTA.installUpdate = async (folder, version) => UTA.writeFiles(folder, await UTA.downloadUpdate(version));
 
-  // Kullanıcının seçtiği klasör. Klasör tutamacı chrome.storage'a konamadığı için IndexedDB'de durur.
-  function folders(mode, use) {
-    return new Promise((resolve, reject) => {
-      const open = indexedDB.open('update', 1);
-      open.onupgradeneeded = () => open.result.createObjectStore('folders');
-      open.onerror = () => reject(open.error);
-      open.onsuccess = () => {
-        const transaction = open.result.transaction('folders', mode);
-        const request = use(transaction.objectStore('folders'));
-        transaction.oncomplete = () => resolve(request.result);
-        transaction.onerror = () => reject(transaction.error);
-        open.result.close();
-      };
-    });
-  }
-  UTA.loadFolder = () => folders('readonly', (store) => store.get('extension'));
-  UTA.saveFolder = (folder) => folders('readwrite', (store) => store.put(folder, 'extension'));
-  UTA.forgetFolder = () => folders('readwrite', (store) => store.delete('extension'));
+  // Kullanıcının seçtiği klasör. Klasör tutamacı chrome.storage'a konamaz.
+  const folders = UTA.database('update', 'folders');
+  UTA.loadFolder = () => folders.get('extension');
+  UTA.saveFolder = (folder) => folders.put('extension', folder);
+  UTA.forgetFolder = () => folders.delete('extension');
   UTA.canWrite = async (folder) => (await folder.queryPermission({ mode: 'readwrite' })) === 'granted';
 
   // Arka plan: izin varsa ve kimse eklentiyi kullanmıyorsa kurup yeniden başlatır.

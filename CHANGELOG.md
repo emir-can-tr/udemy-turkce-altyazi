@@ -1,5 +1,13 @@
 # Değişiklikler
 
+## 1.7.1
+
+- Yeni izin isteyen bir sürüm artık kendiliğinden kurulmaz; Güncelleme sayfası hangi izni istediğini yazar.
+- Chrome'un yeni sürüm için eskiyse sürüm kurulmaz, önce Chrome'u güncellemen söylenir. Önceden eklenti bu durumda kapanabilirdi.
+- Eklenti arka planda çalışamaz hâle gelirse menüden güncellenip onarılabilir.
+- Gemini anahtarları, ders sayfasında çalışan kodun okuyamadığı bir yere taşındı. Kayıtlı anahtarların kendiliğinden taşınır.
+- Altyazıdaki geçersiz bir karakter kodu yüzünden dersin hiç çevrilmemesi düzeltildi.
+
 ## 1.7.0
 
 GitHub'da yayımlanan ilk sürüm.

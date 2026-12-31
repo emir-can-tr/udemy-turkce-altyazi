@@ -2,10 +2,32 @@
 (() => {
   const UTA = (globalThis.UTA ??= {});
 
-  const KEY = 'geminiKeys'; // [{ id, key }]
+  const LIST = 'list'; // [{ id, key }]
   const RESTS = 'keyRests'; // { id: { until, reason } }; tarayıcı kapanınca sıfırlanır
 
-  UTA.loadKeys = async () => (await chrome.storage.local.get(KEY))[KEY] ?? [];
+  const store = UTA.database('keys', 'keys');
+  const read = async () => (await store.get(LIST)) ?? [];
+  const write = async (keys) => {
+    await store.put(LIST, keys);
+    await chrome.storage.local.set({ keysChanged: Date.now() }); // açık ders ve sayfalar için yalnızca haber
+  };
+
+  // 1.7.0 ve öncesinde anahtarlar chrome.storage.local'deydi (1.3.0'da tek anahtar).
+  UTA.migrateKeys = async () => {
+    const { geminiKey, geminiKeys = [] } = await chrome.storage.local.get(['geminiKey', 'geminiKeys']);
+    const old = [...geminiKeys, ...(geminiKey ? [{ id: crypto.randomUUID(), key: geminiKey }] : [])];
+    if (!old.length) return;
+    const keys = await read();
+    await write([...keys, ...old.filter(({ key }) => !keys.some((item) => item.key === key))]);
+    await chrome.storage.local.remove(['geminiKey', 'geminiKeys']);
+  };
+  let migrated;
+  const ready = () => (migrated ??= UTA.migrateKeys());
+
+  UTA.loadKeys = async () => {
+    await ready();
+    return read();
+  };
   UTA.loadRests = async () => (await chrome.storage.session.get(RESTS))[RESTS] ?? {};
   UTA.clearRests = () => chrome.storage.session.remove(RESTS);
 
@@ -15,7 +37,7 @@
     queue = result.catch(() => {});
     return result;
   };
-  const update = (change) => inOrder(async () => chrome.storage.local.set({ [KEY]: change(await UTA.loadKeys()) }));
+  const update = (change) => inOrder(async () => write(change(await UTA.loadKeys())));
   const setRest = (id, rest) =>
     inOrder(async () => {
       const { [id]: _old, ...others } = await UTA.loadRests();
@@ -72,12 +94,5 @@
   UTA.testKey = async (id, options = {}) => {
     const item = (await UTA.loadKeys()).find((candidate) => candidate.id === id);
     await attempt(item, { course: 'test', texts: ['Welcome to the course.'], ids: [0], glossary: {} }, options);
-  };
-
-  // 1.3.0'da tek bir anahtar vardı.
-  UTA.migrateKey = async () => {
-    const { geminiKey } = await chrome.storage.local.get('geminiKey');
-    if (geminiKey) await UTA.addKeys(geminiKey);
-    await chrome.storage.local.remove('geminiKey');
   };
 })();

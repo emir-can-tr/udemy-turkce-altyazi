@@ -51,6 +51,7 @@ async function openChrome(port, scale) {
   const guide = context.pages()[1] ?? (await context.waitForEvent('page'));
   await guide.close();
   const set = (values) => worker.evaluate((values) => chrome.storage.local.set(values), values);
+  const addKeys = (text) => worker.evaluate((text) => UTA.addKeys(text), text);
   const seek = async (t) => {
     await page.evaluate((t) => new Promise((resolve) => {
       const v = document.querySelector('video');
@@ -69,20 +70,21 @@ async function openChrome(port, scale) {
     await page.mouse.move(...HIDDEN);
     await wait(1200);
   };
-  return { context, page, set, seek, wordAt, open, url: (name) => `chrome-extension://${new URL(worker.url()).host}/${name}` };
+  return { context, page, set, addKeys, seek, wordAt, open, url: (name) => `chrome-extension://${new URL(worker.url()).host}/${name}` };
 }
 
 // -frames: tek görsel. Metin keskin kalsın diye yüksek kalite.
 const toWebp = (from, to, width) => ffmpeg('-i', from, '-vf', `scale=${width}:-1:flags=lanczos`, '-c:v', 'libwebp', '-quality', '88', '-frames:v', '1', to);
 
 async function takeStills(port) {
-  const { context, page, set, seek, wordAt, open, url } = await openChrome(port, 2);
+  const { context, page, set, addKeys, seek, wordAt, open, url } = await openChrome(port, 2);
   const shot = async (target, name, width, options) => {
     await target.screenshot({ path: file(`${name}.png`), ...options });
     toWebp(file(`${name}.png`), path.join(OUT, `${name}.webp`), width);
   };
 
-  await set({ fontSize: 26, geminiKeys: [{ id: 'a', key: 'ornek-anahtar-7Kq2' }, { id: 'b', key: 'ornek-anahtar-m4Xd' }], engine: 'gemini' });
+  await addKeys('ornek-anahtar-7Kq2 ornek-anahtar-m4Xd');
+  await set({ fontSize: 26, engine: 'gemini' });
   await open();
   await seek(13);
   await shot(page, 'turkce', 1440);

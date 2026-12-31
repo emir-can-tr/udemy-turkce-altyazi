@@ -70,3 +70,10 @@ test('splitTranslation: kelime azsa satır boş kalmaz', () => {
   assert.deepEqual(splitTranslation('Evet.', [5, 5]), ['Evet.', 'Evet.']);
   assert.deepEqual(splitTranslation('Tek satır.', [9]), ['Tek satır.']);
 });
+
+test('bozuk karakter kodu dersi durdurmaz, yalnızca o kod atlanır', () => {
+  const read = (text) => UTA.parseVtt(`WEBVTT\n\n00:01.000 --> 00:02.000\n${text}\n`)[0].text;
+  assert.equal(read('a &#99999999; b &#xD800; c'), 'a b c');
+  assert.equal(read('it&#x27;s &#39;ok&#39;'), "it's 'ok'");
+  assert.equal(read('&constructor; &amp;lt;'), '&constructor; &lt;');
+});

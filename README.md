@@ -62,7 +62,7 @@ Yeni sürümlerin kendiliğinden kurulması için [otomatik güncellemeyi aç](d
 - Altyazı metni ve üstüne geldiğin kelimeler Google Çeviri'ye gönderilir.
 - Gemini'yi seçersen altyazı metni, kursun adresteki adı ve terimlerin Gemini'ye de gider. Ücretsiz kullanımda Google bu metni ürünlerini geliştirmek için kullanabilir.
 - Udemy hesabına ait bilgi hiçbir yere gönderilmez. Eklentinin sunucusu yoktur, kullanımını izlemez.
-- Yeni sürüm çıktı mı diye üç saatte bir GitHub'a sorulur. Otomatik güncellemeyi açarsan eklenti yalnızca seçtiğin kendi klasörüne yazar ve dosyaları bu deponun yayımladığı sürümden alır.
+- Yeni sürüm çıktı mı diye üç saatte bir GitHub'a sorulur. Otomatik güncellemeyi açarsan eklenti yalnızca seçtiğin kendi klasörüne yazar ve dosyaları bu deponun yayımladığı sürümden alır. Yeni izin isteyen sürüm kendiliğinden kurulmaz.
 - Ayarların, kelime listen ve API anahtarların yalnızca kendi Chrome profilinde durur. Anahtarlar şifrelenmeden saklanır ve yalnızca Google'a gönderilir.
 
 ## Geliştirme
@@ -76,7 +76,7 @@ Eklenti düz JavaScript'tir; derleme adımı ve bağımlılığı yoktur. Kaynak
 | `npm run gorseller` | Bu sayfadaki görselleri yeniden üretir |
 | `npm run paketle` | `dist/udemy-turkce-altyazi.zip` dosyasını hazırlar |
 
-Yeni sürüm yayımlamak için `manifest.json` ve `package.json` içindeki sürümü yükselt, [CHANGELOG.md](CHANGELOG.md) dosyasına bir başlık ekle. Değişiklikler `main` dalına girince GitHub'da **Actions > Sürüm > Run workflow**'a bas. GitHub testleri çalıştırır ve zip'i yayımlar. Otomatik güncellemeyi açmış kullanıcılara sürüm birkaç saat içinde ulaşır.
+Yeni sürüm yayımlamak için `manifest.json` ve `package.json` içindeki sürümü yükselt, [CHANGELOG.md](CHANGELOG.md) dosyasına bir başlık ekle. Değişiklikler `main` dalına girince GitHub'da **Actions > Sürüm > Run workflow**'a bas. GitHub testleri gerçek tarayıcıda da çalıştırır, hepsi geçerse zip'i yayımlar. Otomatik güncellemeyi açmış kullanıcılara sürüm birkaç saat içinde ulaşır.
 
 Katkı vermek istersen [CONTRIBUTING.md](CONTRIBUTING.md) dosyasına bak.
 

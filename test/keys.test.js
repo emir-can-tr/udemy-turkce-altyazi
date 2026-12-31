@@ -5,16 +5,24 @@ const area = () => {
   const data = {};
   return {
     data,
-    get: async (key) => (key in data ? { [key]: structuredClone(data[key]) } : {}),
+    get: async (keys) => structuredClone(Object.fromEntries([].concat(keys).filter((key) => key in data).map((key) => [key, data[key]]))),
     set: async (items) => void Object.assign(data, structuredClone(items)),
     remove: async (keys) => [].concat(keys).forEach((key) => delete data[key]),
   };
 };
 const [local, session] = [area(), area()];
 globalThis.chrome = { storage: { local, session } };
+// Tarayıcıdaki IndexedDB'nin yerine; gerçeği uçtan uca testlerde denenir.
+const secret = new Map();
+globalThis.UTA = {
+  database: () => ({
+    get: async (key) => structuredClone(secret.get(key)),
+    put: async (key, value) => void secret.set(key, structuredClone(value)),
+  }),
+};
 require('../extension/src/gemini.js');
 require('../extension/src/keys.js');
-const { loadKeys, addKeys, removeKey, loadRests, clearRests, translateWithKeys, testKey, migrateKey } = globalThis.UTA;
+const { loadKeys, addKeys, removeKey, loadRests, clearRests, translateWithKeys, testKey, migrateKeys } = globalThis.UTA;
 
 const job = { course: 'c', texts: ['Hi.'], ids: [0], glossary: {} };
 const ok = { ok: true, status: 200, json: async () => ({ choices: [{ message: { content: '[{"i":0,"tr":"Selam."}]' } }] }) };
@@ -29,7 +37,7 @@ const network = (responses) => {
   } };
 };
 const reset = async (text = '') => {
-  delete local.data.geminiKeys;
+  secret.clear();
   await clearRests();
   await addKeys(text);
 };
@@ -83,11 +91,21 @@ test('testKey: yalnızca seçileni dener, sonucu dinlenmeye yansıtır', async (
   assert.deepEqual(await loadRests(), {});
 });
 
-test('1.3.0’daki anahtar listeye taşınır', async () => {
-  await reset();
-  local.data.geminiKey = 'eski';
-  await migrateKey();
-  await migrateKey();
-  assert.deepEqual(await names(), ['eski']);
-  assert.ok(!('geminiKey' in local.data));
+test('anahtarlar ders sayfasındaki betiğin okuyabildiği depoya yazılmaz', async () => {
+  await reset('cok-gizli');
+  assert.ok(!JSON.stringify(local.data).includes('cok-gizli'));
+  const before = local.data.keysChanged;
+  await new Promise((resolve) => setTimeout(resolve, 2));
+  await addKeys('baska');
+  assert.notEqual(local.data.keysChanged, before, 'açık ders ve sayfalar değişikliği duyar');
+});
+
+test('eski sürümlerin anahtarları yeni yerine taşınır, eski yerinden silinir', async () => {
+  await reset('b');
+  Object.assign(local.data, { geminiKey: 'en-eski', geminiKeys: [{ id: '1', key: 'a' }, { id: '2', key: 'b' }] });
+  await migrateKeys();
+  await migrateKeys();
+  assert.deepEqual(await names(), ['b', 'a', 'en-eski']);
+  assert.equal((await loadKeys())[1].id, '1');
+  assert.ok(!('geminiKey' in local.data) && !('geminiKeys' in local.data));
 });
